@@ -1,0 +1,32 @@
+This study uses the following publicly available third-party datasets as reference data for experimental evaluation. These datasets were created and released by their respective authors and are not original datasets produced by the authors of the WikiLoop study.
+
+1. FreshWiki
+
+Description:
+FreshWiki is a benchmark dataset released as part of the STORM project for evaluating the generation of long-form Wikipedia-style articles. In this study, FreshWiki is used as an English benchmark dataset for evaluating automatic wiki-style article generation.
+
+Data source:
+https://github.com/stanford-oval/storm
+
+2. WikiGenBench
+
+Description:
+WikiGenBench is a benchmark for evaluating full-length Wikipedia article generation under real-world settings. In this study, its dataset and associated resources are used as an English benchmark for experimental evaluation.
+
+Data source:
+https://github.com/zhzihao/WikiGenBench/tree/main/dataset
+
+3. WLC (Wiki Live Challenge)
+
+Description:
+The Wiki Live Challenge provides a live benchmark based on recently created or updated Wikipedia articles. In this study, the 2025_Mar_Nov release is used as an English benchmark dataset for evaluating generated wiki-style articles.
+
+Data source:
+https://github.com/WangShao2000/Wiki_Live_Challenge/tree/main/data/2025_Mar_Nov
+
+DATA USE AND ATTRIBUTION
+
+The above datasets are used solely for research and evaluation purposes. Ownership and copyright remain with the original dataset creators and, where applicable, the original content providers. Users should consult the corresponding repositories, publications, licenses, and terms of use before accessing, redistributing, or reusing these resources.
+
+The authors of the WikiLoop study do not claim ownership of these external datasets. The original dataset papers and repositories are acknowledged and cited in the manuscript.
+
