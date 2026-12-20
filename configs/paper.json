@@ -1,0 +1,17 @@
+{
+  "writer": {"model": "gpt-4o", "key_env": "OPENAI_API_KEY", "temperature": 1.0, "top_p": 0.9},
+  "reviewer": {"model": "gpt-5", "key_env": "OPENAI_API_KEY"},
+  "judges": [
+    {"model": "gpt-5.2", "key_env": "OPENAI_API_KEY"},
+    {"model": "gemini-3-pro-preview", "key_env": "GEMINI_API_KEY", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai"},
+    {"model": "prometheus-7b-v2.0", "base_url": "http://127.0.0.1:8000/v1", "format": "prometheus"}
+  ],
+  "perspectives": 5,
+  "turns": 5,
+  "results_per_query": 5,
+  "rounds": 2,
+  "threshold": 5,
+  "workers": 5,
+  "sources_per_section": 5,
+  "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+}

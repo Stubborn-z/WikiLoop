@@ -18,6 +18,7 @@
   <a href="#case-study">Case study</a> ·
   <a href="#results">Results</a> ·
   <a href="#datasets">Datasets</a> ·
+  <a href="#repository-structure">Code</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#citation">Citation</a>
 </p>
@@ -28,7 +29,7 @@
   <img src="assets/overview.png" width="660" alt="A one-shot pipeline keeps sources and structure fixed. WikiLoop lets reviewers send the draft back to retrieval, planning or writing.">
 </p>
 
-> **Available here** · [Benchmark sources](data/external_data_source.txt), a [Chinese Wikipedia extractor](data/zh_wikipage_extractor.py) and [article scores](assets/article-results.csv). The full generation and evaluation pipelines are not included.
+> **Try WikiLoop** · [Run the offline example](#quick-start) · [Explore the code](src/wikiloop/) · [Configure models](configs/paper.json) · [Download paper results](assets/article-results.csv)
 
 ## Framework
 
@@ -119,16 +120,87 @@ The study evaluates English and Chinese articles. Counts refer to the reference 
 
 Please credit the original dataset creators and check each source’s terms before reusing or redistributing the data.
 
+## Repository structure
+
+```text
+WikiLoop/
+├── assets/                    Paper figures and reported results
+├── configs/paper.json         Model endpoints and loop settings
+├── data/                      Dataset links and Chinese Wikipedia extractor
+├── examples/                  Fictional evidence and a reference article
+├── src/wikiloop/
+│   ├── cli.py                 demo, generate and evaluate commands
+│   ├── client.py              Chat and search API transport
+│   ├── retrieval.py           Editor conversations, search, filtering and ranking
+│   ├── planning.py            Draft outline, evidence grounding and revisions
+│   ├── writing.py             Parallel sections, deduplication, lead and Markdown
+│   ├── review.py              Four reviewers and feedback validation
+│   ├── coordinator.py         Algorithm 1 and stopping conditions
+│   ├── evaluation.py          Rubric scores, citation checks and reference metrics
+│   ├── rubrics.json           Tables 2, 3 and 20 from the manuscript
+│   └── demo.py                Scripted offline model and fictional evidence
+├── tests/test_pipeline.py     Offline regression tests
+└── pyproject.toml             Installation and optional dependencies
+```
+
 ## Quick start
 
-### Extract a Chinese Wikipedia article
+### Run the offline example
 
-Run the following commands in a Python environment with Git installed. The [extractor](data/zh_wikipage_extractor.py) downloads the [Chinese named entity recognition model](https://huggingface.co/ckiplab/bert-base-chinese-ner) on first use and needs access to Chinese Wikipedia. It uses a CUDA device when available and otherwise runs on CPU.
+Use Python 3.10 or newer. Run these commands from a fresh checkout.
 
 ```bash
 git clone https://github.com/Stubborn-z/WikiLoop.git
 cd WikiLoop
-python -m pip install pandas requests Wikipedia-API beautifulsoup4 tqdm transformers torch
+python -m pip install -e .
+python -m wikiloop demo --output runs/demo
+python -m wikiloop evaluate --run runs/demo/run.json --reference examples/reference.json
+python -m unittest discover -s tests -v
+```
+
+The demo uses a fictional observatory and scripted model responses. A reviewer requests evidence about public observing nights. Retrieval supplies the missing source, the planner adds a section, and the coordinator drops a redundant outline request. The second review meets the threshold. Compare `initial.md` with `article.md`, then inspect `run.json` for the sources, conversations, scores and actions. Each run requires a new output directory.
+
+### Generate an article
+
+Install the semantic encoder and set `OPENAI_API_KEY` and `SERPER_API_KEY` in your environment. The first semantic run downloads the configured Sentence Transformer. Live generation sends queries to Serper and article material to the configured model providers and may incur charges.
+
+```bash
+python -m pip install -e ".[semantic]"
+python -m wikiloop generate --topic "Taylor Hawkins" --language en --config configs/paper.json --output runs/hawkins
+```
+
+Use `--language zh` for Chinese. To search local sources, pass `--corpus examples/passages.jsonl` with the topic `"Meridian Observatory"`. This replaces Serper with local retrieval and still uses the configured writer and reviewers. Each UTF-8 JSONL record needs a `title`, `url` and `text`. Use the supplied passages only for demonstration.
+
+The [configuration](configs/paper.json) follows Section 4.3 with five specialist perspectives plus a basic-facts editor, five turns per perspective, up to five results per query, and at most two revision rounds. A minimum review score of 5 stops revision early. For smaller trials, reduce `perspectives`, `turns` and `results_per_query`. Set `encoder` to `null` to use token cosine similarity during generation.
+
+### Evaluate a generated article
+
+The reference-based command above computes ROUGE-1 and ROUGE-L F1. It accepts a second WikiLoop run or the JSON produced by the Chinese extractor. Chinese characters are tokenized individually. For heading soft recall and METEOR, install the optional dependencies and WordNet, then use the following command with a matching reference.
+
+```bash
+python -m pip install -e ".[semantic,evaluation]"
+python -m nltk.downloader wordnet
+python -m wikiloop evaluate --run runs/demo/run.json --reference examples/reference.json --semantic --meteor
+```
+
+For independent rubric scores and citation checks, configure the [judge endpoints](configs/paper.json) first. Each entry uses an OpenAI-compatible chat endpoint. The study profile expects OpenAI and Gemini credentials (`OPENAI_API_KEY`, `GEMINI_API_KEY`) and a locally served Prometheus model at `http://127.0.0.1:8000/v1`. Update model IDs and endpoints for your deployment. The `format` setting selects Prometheus-style grading. For an alternative entailment model, supply an `nli` entry with the same fields as `reviewer`.
+
+```bash
+python -m wikiloop evaluate --run runs/hawkins/run.json --config configs/paper.json --judges --citations
+```
+
+Rubric results include individual judges and their mean on a 1–5 scale. Overlap, heading recall and citation scores are fractions in [0, 1]. Citation checks use the saved passages and the entailment decisions in Appendix A.3. The implementation uses the reviewer endpoint for entailment by default.
+
+### Implementation scope
+
+This is a reference implementation reconstructed from the manuscript. It uses direct chat requests, newly written prompts and configurable retrieval in place of the study's DSPy setup. Search uses Serper results and extracted passages, falling back to snippets when page text is unavailable. Wikipedia titles inform perspective selection, while the evidence filter excludes Wikipedia pages. The paper's reported results are preserved in the [results table](assets/article-results.csv). Live runs depend on model availability, search results and settings.
+
+### Extract a Chinese Wikipedia article
+
+From the repository root, install the extractor dependencies and run the script. The [extractor](data/zh_wikipage_extractor.py) downloads the [Chinese named entity recognition model](https://huggingface.co/ckiplab/bert-base-chinese-ner) on first use and needs access to Chinese Wikipedia. It uses a CUDA device when available and otherwise runs on CPU.
+
+```bash
+python -m pip install -e ".[extractor]"
 python data/zh_wikipage_extractor.py --url "https://zh.wikipedia.org/wiki/人工智能" --output_dir output
 ```
 
